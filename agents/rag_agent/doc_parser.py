@@ -15,11 +15,11 @@ from docling_core.types.doc import PictureItem, TableItem
 
 class MedicalDocParser:
     """
-    Handles parsing of medical research documents using docling.
+    Handles parsing of medical research documents using docling. 
     """
     def __init__(self):
         self.logger = logging.getLogger(__name__)
-        self.logger.info("Medical Document Parser initialized!")
+        self.logger.info("Medical Document Parser initialized -> ")
 
     def parse_document(
             self,
