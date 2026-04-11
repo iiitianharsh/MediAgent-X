@@ -18,8 +18,7 @@ load_dotenv()
 
 # Initialize the MCP server
 mcp = FastMCP(
-    name="tavily-search-server",
-    description="MCP server that provides web search capabilities using Tavily API for medical information retrieval"
+    name="tavily-search-server"
 )
 
 

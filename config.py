@@ -1,110 +1,91 @@
 """
 Configuration file for the Multi-Agent Medical Chatbot
 
-This file contains all the configuration parameters for the project.
-
-If you want to change the LLM and Embedding model:
-
-you can do it by changing all 'llm' and 'embedding_model' variables present in multiple classes below.
-
-Each llm definition has unique temperature value relevant to the specific class. 
+This file contains all the configuration parameters for the project,
+now updated to exclusively use FREE open-source LLM/Embedding tiers 
+via Groq (ChatGroq) and local HuggingFace Embeddings.
 """
 
 import os
 from dotenv import load_dotenv
-from langchain_openai import AzureOpenAIEmbeddings, AzureChatOpenAI
+from langchain_groq import ChatGroq
+from langchain_huggingface import HuggingFaceEmbeddings
 
 # Load environment variables from .env file
 load_dotenv()
 
+# We default to the Meta Llama 3.3 70b model which performs exceptionally well and is fast.
+DEFAULT_LLM_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
+
+
 class AgentDecisoinConfig:
     def __init__(self):
-        self.llm = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.1  # Deterministic
+        self.llm = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.1  # Deterministic for decision making
         )
 
 class ConversationConfig:
     def __init__(self):
-        self.llm = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.7  # Creative but factual
+        self.llm = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.7  # Creative but factual
         )
 
 class WebSearchConfig:
     def __init__(self):
-        self.llm = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.3  # Slightly creative but factual
+        self.llm = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.3  # Slightly creative but factual
         )
         self.context_limit = 20     # include last 20 messsages (10 Q&A pairs) in history
 
 class RAGConfig:
     def __init__(self):
         self.vector_db_type = "qdrant"
-        self.embedding_dim = 1536  # Add the embedding dimension here
-        self.distance_metric = "Cosine"  # Add this with a default value
-        self.use_local = True  # Add this with a default value
-        self.vector_local_path = "./data/qdrant_db"  # Add this with a default value
+        self.embedding_dim = 384  # Matches BAAI/bge-small-en-v1.5 output dim
+        self.distance_metric = "Cosine"
+        self.use_local = True
+        self.vector_local_path = "./data/qdrant_db"
         self.doc_local_path = "./data/docs_db"
         self.parsed_content_dir = "./data/parsed_docs"
         self.url = os.getenv("QDRANT_URL")
         self.api_key = os.getenv("QDRANT_API_KEY")
-        self.collection_name = "medical_assistance_rag"  # Ensure a valid name
-        self.chunk_size = 512  # Modify based on documents and performance
-        self.chunk_overlap = 50  # Modify based on documents and performance
-        # self.embedding_model = "text-embedding-3-large"
-        # Initialize Azure OpenAI Embeddings
-        self.embedding_model = AzureOpenAIEmbeddings(
-            deployment = os.getenv("embedding_deployment_name"),  # Replace with your Azure deployment name
-            model = os.getenv("embedding_model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("embedding_azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("embedding_openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("embedding_openai_api_version")  # Ensure this matches your API version
+        self.collection_name = "medical_assistance_rag"
+        self.chunk_size = 512
+        self.chunk_overlap = 50
+        
+        # Initialize HuggingFace Local Embeddings (Free!)
+        self.embedding_model = HuggingFaceEmbeddings(
+            model_name=DEFAULT_EMBEDDING_MODEL
         )
-        self.llm = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.3  # Slightly creative but factual
+        
+        self.llm = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.3  # Slightly creative but factual
         )
-        self.summarizer_model = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.5  # Slightly creative but factual
+        
+        self.summarizer_model = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.5
         )
-        self.chunker_model = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.0  # factual
+        
+        self.chunker_model = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.0  # factual
         )
-        self.response_generator_model = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.3  # Slightly creative but factual
+        
+        self.response_generator_model = ChatGroq(
+            model_name=DEFAULT_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.3
         )
         self.top_k = 5
         self.vector_search_type = 'similarity'  # or 'mmr'
@@ -114,14 +95,13 @@ class RAGConfig:
         self.reranker_model = "cross-encoder/ms-marco-TinyBERT-L-6"
         self.reranker_top_k = 3
 
-        self.max_context_length = 8192  # (Change based on your need) # 1024 proved to be too low (retrieved content length > context length = no context added) in formatting context in response_generator code
+        self.max_context_length = 8192 
 
-        self.include_sources = True  # Show links to reference documents and images along with corresponding query response
+        self.include_sources = True
 
-        # ADJUST ACCORDING TO ASSISTANT'S BEHAVIOUR BASED ON THE DATA INGESTED:
-        self.min_retrieval_confidence = 0.40  # The auto routing from RAG agent to WEB_SEARCH agent is dependent on this value
+        self.min_retrieval_confidence = 0.40
 
-        self.context_limit = 20     # include last 20 messsages (10 Q&A pairs) in history
+        self.context_limit = 20
 
 class MedicalCVConfig:
     def __init__(self):
@@ -129,19 +109,18 @@ class MedicalCVConfig:
         self.chest_xray_model_path = "./agents/image_analysis_agent/chest_xray_agent/models/covid_chest_xray_model.pth"
         self.skin_lesion_model_path = "./agents/image_analysis_agent/skin_lesion_agent/models/checkpointN25_.pth.tar"
         self.skin_lesion_segmentation_output_path = "./uploads/skin_lesion_output/segmentation_plot.png"
-        self.llm = AzureChatOpenAI(
-            deployment_name = os.getenv("deployment_name"),  # Replace with your Azure deployment name
-            model_name = os.getenv("model_name"),  # Replace with your Azure model name
-            azure_endpoint = os.getenv("azure_endpoint"),  # Replace with your Azure endpoint
-            openai_api_key = os.getenv("openai_api_key"),  # Replace with your Azure OpenAI API key
-            openai_api_version = os.getenv("openai_api_version"),  # Ensure this matches your API version
-            temperature = 0.1  # Keep deterministic for classification tasks
+        
+        self.llm = ChatGroq(
+            # Meta llama 3 vision models can be used on Groq if required: llama-3.2-11b-vision-preview
+            model_name="llama-3.2-11b-vision-preview",
+            api_key=os.getenv("GROQ_API_KEY"),
+            temperature=0.1
         )
 
 class SpeechConfig:
     def __init__(self):
-        self.eleven_labs_api_key = os.getenv("ELEVEN_LABS_API_KEY")  # Replace with your actual key
-        self.eleven_labs_voice_id = "21m00Tcm4TlvDq8ikWAM"    # Default voice ID (Rachel)
+        self.eleven_labs_api_key = os.getenv("ELEVEN_LABS_API_KEY")
+        self.eleven_labs_voice_id = "21m00Tcm4TlvDq8ikWAM"
 
 class ValidationConfig:
     def __init__(self):
@@ -167,7 +146,6 @@ class APIConfig:
 class UIConfig:
     def __init__(self):
         self.theme = "light"
-        # self.max_chat_history = 50
         self.enable_speech = True
         self.enable_image_upload = True
 
@@ -184,7 +162,4 @@ class Config:
         self.ui = UIConfig()
         self.eleven_labs_api_key = os.getenv("ELEVEN_LABS_API_KEY")
         self.tavily_api_key = os.getenv("TAVILY_API_KEY")
-        self.max_conversation_history = 20  # Include last 20 messsages (10 Q&A pairs) in history
-
-# # Example usage
-# config = Config()
+        self.max_conversation_history = 20

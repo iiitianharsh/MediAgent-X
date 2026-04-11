@@ -78,20 +78,19 @@ class SkinLesionSegmentation:
     def _load_model(self):
         """Load the trained U-Net model."""
         try:
-            # with safe_globals([UNet]):
-            #     model = torch.load(self.model_path, weights_only=False, map_location=self.device)
-            # Call this before using the model
-            download_model_checkpoint('1rvn4ucOH6UBoNk-GB9bUWuGTLkNIVUf0', self.model_path)
-            model = UNet(n_channels=3, n_classes=1).to(self.device)  # Explicitly initialize UNet
-            # model.load_state_dict(torch.load(self.model_path, weights_only=False, map_location=self.device), strict=False)
+            # We skip the fragile Google Drive download if it hangs
+            if not os.path.exists(self.model_path):
+                logger.warning(f"Model path {self.model_path} not found. Skin Lesion Segmentation will be skipped.")
+                return None
+            
+            model = UNet(n_channels=3, n_classes=1).to(self.device)
             model.load_state_dict(torch.load(self.model_path, map_location=torch.device(self.device))['state_dict'])
-            # model = torch.load(self.model_path, map_location=torch.device(DEVICE))
             model.eval()
             logger.info(f"Model loaded successfully from {self.model_path}")
             return model
         except Exception as e:
             logger.error(f"Error loading model: {e}")
-            raise e
+            return None
 
     def _overlay_mask(self, img, mask, output_path):
         """Overlay the segmentation mask on the original image."""
