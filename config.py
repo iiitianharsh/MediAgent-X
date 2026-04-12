@@ -119,8 +119,8 @@ class MedicalCVConfig:
 
 class SpeechConfig:
     def __init__(self):
-        self.eleven_labs_api_key = os.getenv("ELEVEN_LABS_API_KEY")
-        self.eleven_labs_voice_id = "21m00Tcm4TlvDq8ikWAM"
+        # Migrated from ElevenLabs to gTTS for free text-to-speech
+        pass
 
 class ValidationConfig:
     def __init__(self):
@@ -160,6 +160,5 @@ class Config:
         self.speech = SpeechConfig()
         self.validation = ValidationConfig()
         self.ui = UIConfig()
-        self.eleven_labs_api_key = os.getenv("ELEVEN_LABS_API_KEY")
         self.tavily_api_key = os.getenv("TAVILY_API_KEY")
         self.max_conversation_history = 20

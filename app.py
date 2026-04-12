@@ -17,7 +17,8 @@ import uvicorn
 import requests
 from werkzeug.utils import secure_filename
 from pydub import AudioSegment
-from elevenlabs.client import ElevenLabs
+from openai import OpenAI
+from gtts import gTTS
 
 from config import Config
 from agents.agent_decision import process_query
@@ -45,9 +46,10 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 # Set up templates
 templates = Jinja2Templates(directory="templates")
 
-# Initialize ElevenLabs client
-client = ElevenLabs(
-    api_key=config.speech.eleven_labs_api_key,
+# Initialize OpenAI client pointing to Groq API to use Whisper model
+groq_client = OpenAI(
+    api_key=os.environ.get("GROQ_API_KEY"),
+    base_url="https://api.groq.com/openai/v1"
 )
 
 # Define allowed file extensions
@@ -283,17 +285,13 @@ async def transcribe_audio(audio: UploadFile = File(...)):
             mp3_size = os.path.getsize(mp3_path)
             print(f"Converted MP3 file size: {mp3_size} bytes")
 
-            with open(mp3_path, "rb") as mp3_file:
-                audio_data = mp3_file.read()
-            print(f"Converted audio file into byte array successfully!")
+            print(f"Converted audio file format successfully!")
 
-            transcription = client.speech_to_text.convert(
-                file=audio_data,
-                model_id="scribe_v1",
-                tag_audio_events=True,
-                language_code="eng",
-                diarize=True,
-            )
+            with open(mp3_path, "rb") as mp3_file:
+                transcription = groq_client.audio.transcriptions.create(
+                    model="whisper-large-v3-turbo",
+                    file=mp3_file,
+                )
             
             # Clean up temp files
             try:
@@ -303,12 +301,12 @@ async def transcribe_audio(audio: UploadFile = File(...)):
             except Exception as e:
                 print(f"Could not delete file: {e}")
             
-            if transcription.text:
+            if hasattr(transcription, 'text') and transcription.text:
                 return {"transcript": transcription.text}
             else:
                 return JSONResponse(
                     status_code=500,
-                    content={"error": f"API error: {transcription}", "details": transcription.text}
+                    content={"error": "API error", "details": str(transcription)}
                 )
 
         except Exception as e:
@@ -327,10 +325,9 @@ async def transcribe_audio(audio: UploadFile = File(...)):
 
 @app.post("/generate-speech")
 async def generate_speech(request: SpeechRequest):
-    """Endpoint to generate speech using ElevenLabs API"""
+    """Endpoint to generate speech using gTTS"""
     try:
         text = request.text
-        selected_voice_id = request.voice_id
         
         if not text:
             return JSONResponse(
@@ -338,36 +335,13 @@ async def generate_speech(request: SpeechRequest):
                 content={"error": "Text is required"}
             )
         
-        # Define API request to ElevenLabs
-        elevenlabs_url = f"https://api.elevenlabs.io/v1/text-to-speech/{selected_voice_id}/stream"
-        headers = {
-            "Accept": "audio/mpeg",
-            "Content-Type": "application/json",
-            "xi-api-key": config.speech.eleven_labs_api_key
-        }
-        payload = {
-            "text": text,
-            "model_id": "eleven_monolingual_v1",
-            "voice_settings": {
-                "stability": 0.5,
-                "similarity_boost": 0.5
-            }
-        }
-
-        # Send request to ElevenLabs API
-        response = requests.post(elevenlabs_url, headers=headers, json=payload)
-
-        if response.status_code != 200:
-            return JSONResponse(
-                status_code=500,
-                content={"error": f"Failed to generate speech, status: {response.status_code}", "details": response.text}
-            )
-        
         # Save the audio file temporarily
         os.makedirs(SPEECH_DIR, exist_ok=True)
         temp_audio_path = f"./{SPEECH_DIR}/{uuid.uuid4()}.mp3"
-        with open(temp_audio_path, "wb") as f:
-            f.write(response.content)
+        
+        # Use gTTS directly
+        tts = gTTS(text=text, lang='en', slow=False)
+        tts.save(temp_audio_path)
 
         # Return the generated audio file
         return FileResponse(
