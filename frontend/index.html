@@ -958,6 +958,9 @@
         let currentAudio = null;  // Store a single audio instance
         let selectedVoiceId = '21m00Tcm4TlvDq8ikWAM'; // Default voice ID (Rachel)
 
+        // Set this to your Backend URL (where Docker is running)
+        const BACKEND_URL = 'http://localhost:8000';
+
         document.addEventListener('DOMContentLoaded', function() {
             const chatBody = document.getElementById('chat-body');
             const chatForm = document.getElementById('chat-form');
@@ -1091,14 +1094,14 @@
                         formData.append('image', imageUpload.files[0]);
                         
                         // Send to backend using the /upload endpoint
-                        response = await fetch('/upload', {
+                        response = await fetch(`${BACKEND_URL}/upload`, {
                             method: 'POST',
                             body: formData,
                             credentials: 'include' // Important for cookie handling
                         });
                     } else {
                         // Text-only query using the /chat endpoint with JSON
-                        response = await fetch('/chat', {
+                        response = await fetch(`${BACKEND_URL}/chat`, {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
@@ -1158,7 +1161,7 @@
                                         <div class="image-caption">Original Image</div>
                                     </div>
                                     <div class="image-container">
-                                        <img src="${data.result_image}" alt="Segmented image" class="img-fluid rounded">
+                                        <img src="${BACKEND_URL}${data.result_image}" alt="Segmented image" class="img-fluid rounded">
                                         <div class="image-caption">Segmentation Result</div>
                                     </div>
                                 </div>
@@ -1167,7 +1170,7 @@
                             // Otherwise just show the result image
                             assistantHtml += `
                                 <div class="mt-3">
-                                    <img src="${data.result_image}" alt="Result image" class="result-image">
+                                    <img src="${BACKEND_URL}${data.result_image}" alt="Result image" class="result-image">
                                 </div>
                             `;
                         }
@@ -1366,7 +1369,7 @@
             const formData = new FormData();
             formData.append('audio', audioBlob);
             
-            fetch('/transcribe', {
+            fetch(`${BACKEND_URL}/transcribe`, {
                 method: 'POST',
                 body: formData
             })
@@ -1397,7 +1400,7 @@
         // Function to generate speech using the backend
         async function generateSpeech(text) {
             try {
-                const response = await fetch('/generate-speech', {
+                const response = await fetch(`${BACKEND_URL}/generate-speech`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -1434,7 +1437,7 @@
                 formData.append("validation_result", validation);
                 formData.append("comments", comments);
 
-                const response = await fetch("/validate", {
+                const response = await fetch(`${BACKEND_URL}/validate`, {
                     method: "POST",
                     body: formData,
                     credentials: 'include'
