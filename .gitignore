@@ -181,3 +181,13 @@ cython_debug/
 
 # ignore below since it gets updated on every local run
 uploads/skin_lesion_output/segmentation_plot.png
+
+echo "*.pt
+*.bin
+*.onnx
+*.zip
+*.jpg
+*.png
+*.mp4
+*.csv
+*.pkl" >> .gitignore
